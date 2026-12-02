@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.3.0 (2026-12-02)
+
+### Added
+
+- **Deprecation notices for pre-rename settings.** When an `ORBITNEST_*`
+  environment variable is used (because the matching `NESTCORE_*` one is unset),
+  the server prints a one-time notice naming the new variable. When the API URL
+  uses the old host `api.orbitnest.io`, it prints a one-time notice pointing at
+  `https://api.nestcore.io`. Notices go to stderr only; stdout stays the MCP
+  protocol channel.
+
+### Changed
+
+- Setup examples (`README.md`, `.mcp.json`, `.env.example`) no longer set
+  `NESTCORE_API_URL`. The server already defaults to `https://api.nestcore.io`;
+  set the variable only for a self-hosted or staging API.
+
+### Unchanged
+
+- The old `ORBITNEST_*` names and the old host keep working. Nothing was removed.
+
 ## 2.2.0 (2026-11-25)
 
 Hardening against untrusted workspaces (security audit NV-20, NV-21).

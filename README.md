@@ -99,7 +99,7 @@ Variables set in the real environment always win over the file.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `NESTCORE_API_URL` | `https://api.nestcore.io` | NestCore backend URL (falls back to `ORBITNEST_API_URL`) |
+| `NESTCORE_API_URL` | `https://api.nestcore.io` | NestCore backend URL. Leave it unset for the hosted platform; set it only for self-hosting or staging (falls back to `ORBITNEST_API_URL`) |
 | `NESTCORE_API_BASE_PATH` | `/api` | API base path, a plain path such as `/api` (falls back to `ORBITNEST_API_BASE_PATH`) |
 | `NESTCORE_ENV_FILE` | _(unset)_ | Path of a `.env` file to read settings from (falls back to `ORBITNEST_ENV_FILE`); no file is read otherwise |
 | `NESTCORE_MIGRATIONS_DIR` | `migrations` | Default migrations directory (falls back to `ORBITNEST_MIGRATIONS_DIR`) |
@@ -253,7 +253,8 @@ Intelligence), `webhooks`, `sms`, `realtime`, `credits`, `dashboard`.
 | `NESTCORE_MCP_EXEC_MAX_CALLS` | `50` | `nestcore.*` calls per `execute`; going over ends the run (`call_limit`) |
 | `NESTCORE_MCP_EXEC_MAX_OUTPUT_BYTES` | `100000` | Response cap. A larger result is cut and marked `truncated: true`; logs are capped at a quarter of it |
 
-Each variable also accepts the pre-rename `ORBITNEST_` prefix. Every bridge
+Each variable also accepts the pre-rename `ORBITNEST_` prefix (with a one-time
+deprecation notice on stderr). Every bridge
 call is logged to stderr (execution id, method, class, duration, ok/error and
 the argument *names*, never their values).
 
@@ -310,10 +311,7 @@ Or edit `~/.claude.json` manually:
   "mcpServers": {
     "nestcore": {
       "command": "npx",
-      "args": ["-y", "@nestcorehq/mcp-server"],
-      "env": {
-        "NESTCORE_API_URL": "https://api.nestcore.io"
-      }
+      "args": ["-y", "@nestcorehq/mcp-server"]
     }
   }
 }
@@ -365,7 +363,6 @@ A `.vscode/mcp.json` in the repository folder is picked up automatically by the 
       "command": "npx",
       "args": ["-y", "@nestcorehq/mcp-server"],
       "env": {
-        "NESTCORE_API_URL": "https://api.nestcore.io",
         "LOG_LEVEL": "info",
         "ENABLE_SQL_GUARD": "true",
         "BLOCK_AUTH_TABLE_MUTATIONS": "true"
@@ -377,7 +374,7 @@ A `.vscode/mcp.json` in the repository folder is picked up automatically by the 
 
 2. Reload the VSCode window (`Ctrl+Shift+P` → `Developer: Reload Window`) — the server starts automatically.
 
-To point at a different backend URL, change `NESTCORE_API_URL` in the `env` block.
+No URL is needed: the server uses `https://api.nestcore.io` by default. Only for a self-hosted or staging API, add `"NESTCORE_API_URL": "https://api.example.com"` to the `env` block.
 
 ---
 
@@ -418,8 +415,8 @@ leaves your machine) for its session. Nothing usable ends up in browser history.
 Credentials are saved to `~/.nestcore/credentials.json` and reloaded automatically on subsequent starts.
 
 > `nestcore_login` opens a browser, so run it on the machine where the MCP
-> server runs. It requires `NESTCORE_API_URL` to point at the NestCore API
-> whose console hosts the OAuth callback page (default `https://api.nestcore.io`).
+> server runs. It signs in through the API the server uses (`https://api.nestcore.io`
+> unless `NESTCORE_API_URL` is set), whose console hosts the OAuth callback page.
 
 **2. List your projects:**
 ```

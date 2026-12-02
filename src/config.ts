@@ -12,7 +12,48 @@ import type { AppConfig, McpMode } from './types/config.types.js';
  * vars always win over the file.
  */
 export function envFile(): string | undefined {
-  return process.env.NESTCORE_ENV_FILE || process.env.ORBITNEST_ENV_FILE || undefined;
+  if (process.env.NESTCORE_ENV_FILE) return process.env.NESTCORE_ENV_FILE;
+  if (!process.env.ORBITNEST_ENV_FILE) return undefined;
+  legacyEnvNotice('ENV_FILE');
+  return process.env.ORBITNEST_ENV_FILE;
+}
+
+const noticed = new Set<string>();
+
+/**
+ * Print a deprecation notice once per process. Always on stderr: stdout is the
+ * MCP stdio protocol channel. The old name or host keeps working.
+ */
+export function deprecationNotice(key: string, message: string): void {
+  if (noticed.has(key)) return;
+  noticed.add(key);
+  console.error(`[nestcore-mcp] Deprecated: ${message}`);
+}
+
+function legacyEnvNotice(name: string): void {
+  deprecationNotice(
+    `env:${name}`,
+    `ORBITNEST_${name} is the old name of NESTCORE_${name}. It still works, but rename it to NESTCORE_${name} in your MCP client's env block.`,
+  );
+}
+
+/** Pre-rename API host. It still serves (a permanent alias of api.nestcore.io). */
+const LEGACY_API_HOST = 'api.orbitnest.io';
+
+/** One-time notice when the configured API URL uses the pre-rename host. */
+export function noticeLegacyHost(url: string): void {
+  let host: string;
+  try {
+    host = new URL(url).host.toLowerCase();
+  } catch {
+    return;
+  }
+  if (host !== LEGACY_API_HOST) return;
+  deprecationNotice(
+    'host',
+    `${LEGACY_API_HOST} is the old NestCore API host. It still works, but use https://api.nestcore.io, ` +
+      'or remove NESTCORE_API_URL from your MCP client config: https://api.nestcore.io is the default.',
+  );
 }
 
 const explicitEnvFile = envFile();
@@ -34,7 +75,11 @@ function env(key: string, fallback?: string): string {
  * existing MCP client configs keep working.
  */
 export function brandEnv(name: string): string | undefined {
-  return process.env[`NESTCORE_${name}`] ?? process.env[`ORBITNEST_${name}`];
+  const current = process.env[`NESTCORE_${name}`];
+  if (current !== undefined) return current;
+  const legacy = process.env[`ORBITNEST_${name}`];
+  if (legacy !== undefined) legacyEnvNotice(name);
+  return legacy;
 }
 
 function envBool(key: string, fallback: boolean): boolean {
@@ -71,9 +116,11 @@ function brandBool(name: string, fallback: boolean): boolean {
 }
 
 export function loadConfig(): AppConfig {
+  // A trailing slash would produce `//api/...` URLs that 404.
+  const apiUrl = (brandEnv('API_URL') ?? 'https://api.nestcore.io').replace(/\/+$/, '');
+  noticeLegacyHost(apiUrl);
   return {
-    // A trailing slash would produce `//api/...` URLs that 404.
-    apiUrl: (brandEnv('API_URL') ?? 'https://api.nestcore.io').replace(/\/+$/, ''),
+    apiUrl,
     apiBasePath: brandEnv('API_BASE_PATH') ?? '/api',
     serverName: env('MCP_SERVER_NAME', 'nestcore'),
     serverVersion: version,
